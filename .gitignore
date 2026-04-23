@@ -1,0 +1,56 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+solution/artifacts/
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# ===== Jupyter =====
+.ipynb_checkpoints/
+
+# ===== macOS =====
+.DS_Store
+
+# ===== VSCode / IDE =====
+.vscode/
+.idea/
+
+# ===== Logs =====
+*.log
+
+# ===== Data (ML projects) =====
+data/
+datasets/
+*.csv
+*.tsv
+
+# ===== Models (VERY IMPORTANT) =====
+models/
+checkpoints/
+*.h5
+*.pts
+*.pth
+*.ckpt
+*.onnx
+
+# ===== Large files =====
+*.zip
+*.tar
+*.gz
+*.rar
+
+# ===== Misc =====
+*.tmp
+*.cachesolution/artifacts/
