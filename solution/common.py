@@ -240,7 +240,6 @@ def _augment_pixel_batch(X: np.ndarray, rng: np.random.Generator) -> np.ndarray:
 
 
 try:
-    import torch
     import torch.nn as _nn
 
     class TinyCNN(_nn.Module):
