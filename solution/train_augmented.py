@@ -10,9 +10,11 @@ def main() -> None:
     result = train_model(args.artifacts_dir, task_name="task03", budget=budget)
     print("Selected candidate:", result["selected_candidate"])
     print("Validation metrics:", result["selected_metrics"]["validation"])
-    print("Validation augmented metrics:", result["selected_metrics"]["validation_augmented"])
+    print(
+        "Validation augmented metrics:",
+        result["selected_metrics"]["validation_augmented"],
+    )
 
 
 if __name__ == "__main__":
     main()
-

@@ -4,7 +4,9 @@ from common import TimeBudget, build_parser, summarize_training_data, write_json
 
 
 def main() -> None:
-    parser = build_parser("Explore the dataset and summarize deterministic cleaning decisions.", 600)
+    parser = build_parser(
+        "Explore the dataset and summarize deterministic cleaning decisions.", 600
+    )
     args = parser.parse_args()
     budget = TimeBudget(timeout_seconds=args.timeout_seconds)
     summary = summarize_training_data(args.data_dir, budget)
@@ -14,4 +16,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

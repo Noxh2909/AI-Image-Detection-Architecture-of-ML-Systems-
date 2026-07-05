@@ -25,10 +25,12 @@ def main() -> None:
     summary: dict[str, dict[str, int]] = {}
 
     for split_name in PREPARED_SPLITS:
-        (task02_features, task03_features, raw_pixels, source_class), binary_label = prepare_split_features(
-            args.data_dir,
-            split_name,
-            budget,
+        (task02_features, task03_features, raw_pixels, source_class), binary_label = (
+            prepare_split_features(
+                args.data_dir,
+                split_name,
+                budget,
+            )
         )
         save_prepared_split(
             prepared_path(args.artifacts_dir, "task02", split_name),
@@ -52,7 +54,10 @@ def main() -> None:
         print(f"Prepared {split_name}: {task02_features.shape[0]} rows")
 
     write_json(args.artifacts_dir / "prepared" / "summary.json", summary)
-    print("Wrote prepared feature summary to", args.artifacts_dir / "prepared" / "summary.json")
+    print(
+        "Wrote prepared feature summary to",
+        args.artifacts_dir / "prepared" / "summary.json",
+    )
 
 
 if __name__ == "__main__":

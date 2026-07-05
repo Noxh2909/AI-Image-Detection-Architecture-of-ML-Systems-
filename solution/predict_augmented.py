@@ -1,6 +1,12 @@
 from __future__ import annotations
 
-from common import TimeBudget, build_parser, load_model_bundle, prediction_path, predict_split_to_csv
+from common import (
+    TimeBudget,
+    build_parser,
+    load_model_bundle,
+    prediction_path,
+    predict_split_to_csv,
+)
 
 
 def main() -> None:
@@ -15,4 +21,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

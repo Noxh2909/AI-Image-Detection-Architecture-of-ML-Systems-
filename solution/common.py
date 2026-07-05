@@ -21,7 +21,8 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 TARGET_FPR = 0.20
-CALIBRATION_FPR = 0.17  # permissive calibration; validation-clip enforces TARGET_FPR on val sets
+TASK02_CALIBRATION_FPR = 0.12
+TASK03_CALIBRATION_FPR = 0.15
 RANDOM_STATE = 42
 PREPARED_VERSION = 3
 SQUARE_SIZE = 128
@@ -29,7 +30,9 @@ SPECTRUM_BINS = 16
 PIXEL_SIZE = 48
 
 FeatureMatrix = np.ndarray
-PreparedFeatureTuple = tuple[FeatureMatrix, FeatureMatrix, np.ndarray, np.ndarray]  # task02, task03, raw_pixels, source_class
+PreparedFeatureTuple = tuple[
+    FeatureMatrix, FeatureMatrix, np.ndarray, np.ndarray
+]  # task02, task03, raw_pixels, source_class
 PreparedSplitResult = tuple[PreparedFeatureTuple, np.ndarray]
 
 
@@ -59,14 +62,20 @@ class ProbabilityAverager:
         total_weight = 0.0
         for weight, model in zip(self.weights, self.models):
             probabilities = model.predict_proba(features)
-            weighted = probabilities * weight if weighted is None else weighted + probabilities * weight
+            weighted = (
+                probabilities * weight
+                if weighted is None
+                else weighted + probabilities * weight
+            )
             total_weight += weight
         if weighted is None:
             raise ValueError("ProbabilityAverager requires at least one fitted model.")
         return weighted / total_weight
 
 
-def build_parser(description: str, default_timeout_seconds: int) -> argparse.ArgumentParser:
+def build_parser(
+    description: str, default_timeout_seconds: int
+) -> argparse.ArgumentParser:
     root_dir = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--data_dir", type=Path, default=root_dir / "data")
@@ -90,7 +99,9 @@ def parquet_files(data_dir: Path, split_name: str) -> list[Path]:
     split_dir = data_dir / split_name
     files = sorted(split_dir.glob("*.parquet"))
     if not files:
-        raise FileNotFoundError(f"No parquet files found for split '{split_name}' under {split_dir}.")
+        raise FileNotFoundError(
+            f"No parquet files found for split '{split_name}' under {split_dir}."
+        )
     return files
 
 
@@ -155,14 +166,20 @@ def radial_profile(array: np.ndarray, bins: int = SPECTRUM_BINS) -> np.ndarray:
 
 
 def compute_feature_vector(image: Image.Image, size_scalar: float) -> np.ndarray:
-    rgb32 = np.asarray(
-        image.resize((32, 32), Image.Resampling.BILINEAR),
-        dtype=np.float32,
-    ) / 255.0
-    gray64 = np.asarray(
-        image.convert("L").resize((64, 64), Image.Resampling.BILINEAR),
-        dtype=np.float32,
-    ) / 255.0
+    rgb32 = (
+        np.asarray(
+            image.resize((32, 32), Image.Resampling.BILINEAR),
+            dtype=np.float32,
+        )
+        / 255.0
+    )
+    gray64 = (
+        np.asarray(
+            image.convert("L").resize((64, 64), Image.Resampling.BILINEAR),
+            dtype=np.float32,
+        )
+        / 255.0
+    )
     gray_diffs_x = np.diff(gray64, axis=1)
     gray_diffs_y = np.diff(gray64, axis=0)
     gradients = np.sqrt(gray_diffs_x[:-1, :] ** 2 + gray_diffs_y[:, :-1] ** 2)
@@ -204,7 +221,10 @@ def extract_task02_features(image_bytes: bytes) -> np.ndarray:
 
 def extract_task03_features(image_bytes: bytes) -> np.ndarray:
     base_image = square_normalize(open_rgb_image(image_bytes))
-    view_features = [compute_feature_vector(view, size_scalar=0.0) for view in robust_views(base_image)]
+    view_features = [
+        compute_feature_vector(view, size_scalar=0.0)
+        for view in robust_views(base_image)
+    ]
     return np.mean(view_features, axis=0).astype(np.float32)
 
 
@@ -248,13 +268,23 @@ try:
         def __init__(self, k: int = 32) -> None:
             super().__init__()
             self.features = _nn.Sequential(
-                _nn.Conv2d(3, k, 3, padding=1), _nn.BatchNorm2d(k), _nn.ReLU(inplace=True),
-                _nn.Conv2d(k, k, 3, padding=1), _nn.BatchNorm2d(k), _nn.ReLU(inplace=True),
+                _nn.Conv2d(3, k, 3, padding=1),
+                _nn.BatchNorm2d(k),
+                _nn.ReLU(inplace=True),
+                _nn.Conv2d(k, k, 3, padding=1),
+                _nn.BatchNorm2d(k),
+                _nn.ReLU(inplace=True),
                 _nn.MaxPool2d(2),
-                _nn.Conv2d(k, 2 * k, 3, padding=1), _nn.BatchNorm2d(2 * k), _nn.ReLU(inplace=True),
-                _nn.Conv2d(2 * k, 2 * k, 3, padding=1), _nn.BatchNorm2d(2 * k), _nn.ReLU(inplace=True),
+                _nn.Conv2d(k, 2 * k, 3, padding=1),
+                _nn.BatchNorm2d(2 * k),
+                _nn.ReLU(inplace=True),
+                _nn.Conv2d(2 * k, 2 * k, 3, padding=1),
+                _nn.BatchNorm2d(2 * k),
+                _nn.ReLU(inplace=True),
                 _nn.MaxPool2d(2),
-                _nn.Conv2d(2 * k, 4 * k, 3, padding=1), _nn.BatchNorm2d(4 * k), _nn.ReLU(inplace=True),
+                _nn.Conv2d(2 * k, 4 * k, 3, padding=1),
+                _nn.BatchNorm2d(4 * k),
+                _nn.ReLU(inplace=True),
                 _nn.AdaptiveAvgPool2d(1),
             )
             self.classifier = _nn.Linear(4 * k, 2)
@@ -395,7 +425,9 @@ def save_prepared_split(
     )
 
 
-def load_prepared_split(artifacts_dir: Path, task_name: str, split_name: str) -> dict[str, np.ndarray]:
+def load_prepared_split(
+    artifacts_dir: Path, task_name: str, split_name: str
+) -> dict[str, np.ndarray]:
     path = prepared_path(artifacts_dir, task_name, split_name)
     if not path.exists():
         raise FileNotFoundError(
@@ -411,11 +443,15 @@ def load_prepared_split(artifacts_dir: Path, task_name: str, split_name: str) ->
     return {name: payload[name] for name in payload.files}
 
 
-def binary_metrics(scores: np.ndarray, labels: np.ndarray, threshold: float) -> dict[str, float]:
+def binary_metrics(
+    scores: np.ndarray, labels: np.ndarray, threshold: float
+) -> dict[str, float]:
     predictions = (scores >= threshold).astype(np.int8)
     real_mask = labels == 0
     ai_mask = labels == 1
-    false_positive_rate = float(predictions[real_mask].mean()) if real_mask.any() else 0.0
+    false_positive_rate = (
+        float(predictions[real_mask].mean()) if real_mask.any() else 0.0
+    )
     recall_ai = float(predictions[ai_mask].mean()) if ai_mask.any() else 0.0
     accuracy = float((predictions == labels).mean())
     return {
@@ -429,15 +465,20 @@ def binary_metrics(scores: np.ndarray, labels: np.ndarray, threshold: float) -> 
 def calibrate_threshold(
     score_groups: list[np.ndarray],
     label_groups: list[np.ndarray],
-    target_fpr: float = CALIBRATION_FPR,
+    target_fpr: float,
 ) -> float:
-    negative_scores = np.concatenate([scores[labels == 0] for scores, labels in zip(score_groups, label_groups)])
+    negative_scores = np.concatenate(
+        [scores[labels == 0] for scores, labels in zip(score_groups, label_groups)]
+    )
     thresholds = np.unique(np.concatenate(([0.0], np.sort(negative_scores), [1.0])))
     best_threshold = float(np.quantile(negative_scores, 1.0 - target_fpr))
     best_recall = -1.0
 
     for threshold in thresholds:
-        metrics = [binary_metrics(scores, labels, float(threshold)) for scores, labels in zip(score_groups, label_groups)]
+        metrics = [
+            binary_metrics(scores, labels, float(threshold))
+            for scores, labels in zip(score_groups, label_groups)
+        ]
         if any(metric["fpr_real"] > target_fpr for metric in metrics):
             continue
         mean_recall = float(np.mean([metric["recall_ai"] for metric in metrics]))
@@ -448,7 +489,9 @@ def calibrate_threshold(
     return best_threshold
 
 
-def ai_scores(model: Any, features: np.ndarray, raw_pixels: np.ndarray | None = None) -> np.ndarray:
+def ai_scores(
+    model: Any, features: np.ndarray, raw_pixels: np.ndarray | None = None
+) -> np.ndarray:
     if isinstance(model, CnnWrapper):
         if raw_pixels is None:
             raise ValueError("CnnWrapper requires raw_pixels argument")
@@ -474,7 +517,8 @@ def task03_candidate_rank(candidate_metrics: dict[str, Any]) -> tuple[float, ...
     validation = candidate_metrics["validation"]
     validation_augmented = candidate_metrics["validation_augmented"]
     feasible = float(
-        validation["fpr_real"] <= TARGET_FPR and validation_augmented["fpr_real"] <= TARGET_FPR
+        validation["fpr_real"] <= TARGET_FPR
+        and validation_augmented["fpr_real"] <= TARGET_FPR
     )
     return (
         feasible,
@@ -525,7 +569,9 @@ def fit_candidate_models(
             augment = task_name == "task03"
             epochs = 12
             print(f"Training CNN ({epochs} epochs max, augment={augment}) ...")
-            cnn = fit_cnn_model(raw_pixels, binary_label, budget, augment=augment, epochs=epochs)
+            cnn = fit_cnn_model(
+                raw_pixels, binary_label, budget, augment=augment, epochs=epochs
+            )
             candidates["cnn"] = cnn
         except Exception as e:
             print(f"CNN training skipped: {e}")
@@ -540,6 +586,9 @@ def evaluate_candidates(
     task_name: str,
 ) -> dict[str, Any]:
     results: dict[str, Any] = {}
+    calibration_fpr = (
+        TASK02_CALIBRATION_FPR if task_name == "task02" else TASK03_CALIBRATION_FPR
+    )
     for candidate_name, model in candidates.items():
         calibration_scores = {
             split_name: ai_scores(model, payload["X"], payload.get("X_raw"))
@@ -552,21 +601,8 @@ def evaluate_candidates(
         threshold = calibrate_threshold(
             list(calibration_scores.values()),
             [payload["y_binary"] for payload in calibration_groups.values()],
+            target_fpr=calibration_fpr,
         )
-        # Safety-clip: ensure validation FPR <= TARGET_FPR by raising threshold if needed.
-        # Validation is the dev-set; this avoids false negatives from calibration/validation gap.
-        for split_name, scores in validation_scores.items():
-            y_bin = validation_groups[split_name]["y_binary"]
-            real_scores = scores[y_bin == 0]
-            n_real = len(real_scores)
-            if n_real > 0:
-                max_fps = int(np.floor(TARGET_FPR * n_real))
-                sorted_real = np.sort(real_scores)
-                if max_fps == 0:
-                    clip_t = float(sorted_real[-1]) + 1e-6
-                else:
-                    clip_t = float(sorted_real[-max_fps])
-                threshold = max(threshold, clip_t)
         metrics = {
             split_name: binary_metrics(
                 scores,
@@ -594,11 +630,17 @@ def evaluate_candidates(
     return results
 
 
-def choose_best_candidate(results: dict[str, Any], task_name: str) -> tuple[str, dict[str, Any]]:
+def choose_best_candidate(
+    results: dict[str, Any], task_name: str
+) -> tuple[str, dict[str, Any]]:
     if task_name == "task02":
-        winner_name = max(results, key=lambda name: task02_candidate_rank(results[name]))
+        winner_name = max(
+            results, key=lambda name: task02_candidate_rank(results[name])
+        )
     else:
-        winner_name = max(results, key=lambda name: task03_candidate_rank(results[name]))
+        winner_name = max(
+            results, key=lambda name: task03_candidate_rank(results[name])
+        )
     return winner_name, results[winner_name]
 
 
@@ -624,7 +666,9 @@ def save_model_bundle(
 def load_model_bundle(artifacts_dir: Path, task_name: str) -> dict[str, Any]:
     path = model_path(artifacts_dir, task_name)
     if not path.exists():
-        raise FileNotFoundError(f"Model for {task_name} not found at {path}. Run the training script first.")
+        raise FileNotFoundError(
+            f"Model for {task_name} not found at {path}. Run the training script first."
+        )
     bundle = joblib.load(path)
     version = int(bundle["prepared_version"])
     if version != PREPARED_VERSION:
@@ -669,7 +713,11 @@ def predict_split_to_csv(
     budget: TimeBudget,
 ) -> None:
     is_cnn = isinstance(bundle["model"], CnnWrapper)
-    extractor = extract_task02_features if bundle["feature_mode"] == "task02" else extract_task03_features
+    extractor = (
+        extract_task02_features
+        if bundle["feature_mode"] == "task02"
+        else extract_task03_features
+    )
     rows: list[tuple[int, int]] = []
 
     for parquet_path in parquet_files(data_dir, "predict"):
@@ -680,8 +728,8 @@ def predict_split_to_csv(
         for index, row in enumerate(frame.itertuples(index=False), start=1):
             if index % 128 == 0:
                 budget.checkpoint(f"predict {parquet_path.name}")
-            img_bytes = bytes(memoryview(row.image))                        #type: ignore
-            row_ids.append(int(float(row.row_id)))                          #type: ignore
+            img_bytes = bytes(memoryview(row.image))  # type: ignore
+            row_ids.append(int(float(row.row_id)))  # type: ignore
             if is_cnn:
                 raw_pixels_list.append(extract_raw_pixels(img_bytes))
             else:
@@ -695,7 +743,9 @@ def predict_split_to_csv(
         labels = (scores >= bundle["threshold"]).astype(np.int8)
         rows.extend(zip(row_ids, labels.tolist()))
 
-    prediction_frame = pd.DataFrame(rows, columns=["row_id", "predicted_label"]).sort_values("row_id")
+    prediction_frame = pd.DataFrame(
+        rows, columns=["row_id", "predicted_label"]
+    ).sort_values("row_id")
     ensure_dir(output_path.parent)
     prediction_frame.to_csv(output_path, index=False)
 
@@ -708,16 +758,24 @@ def train_model(
     train_payload = load_prepared_split(artifacts_dir, task_name, "train")
 
     if task_name == "task02":
-        calibration_groups = {"calibration": load_prepared_split(artifacts_dir, task_name, "calibration")}
-        validation_groups = {"validation": load_prepared_split(artifacts_dir, task_name, "validation")}
+        calibration_groups = {
+            "calibration": load_prepared_split(artifacts_dir, task_name, "calibration")
+        }
+        validation_groups = {
+            "validation": load_prepared_split(artifacts_dir, task_name, "validation")
+        }
     else:
         calibration_groups = {
             "calibration": load_prepared_split(artifacts_dir, task_name, "calibration"),
-            "calibration_augmented": load_prepared_split(artifacts_dir, task_name, "calibration_augmented"),
+            "calibration_augmented": load_prepared_split(
+                artifacts_dir, task_name, "calibration_augmented"
+            ),
         }
         validation_groups = {
             "validation": load_prepared_split(artifacts_dir, task_name, "validation"),
-            "validation_augmented": load_prepared_split(artifacts_dir, task_name, "validation_augmented"),
+            "validation_augmented": load_prepared_split(
+                artifacts_dir, task_name, "validation_augmented"
+            ),
         }
 
     candidates = fit_candidate_models(
@@ -728,8 +786,12 @@ def train_model(
         binary_label=train_payload.get("y_binary"),
         task_name=task_name,
     )
-    candidate_metrics = evaluate_candidates(candidates, calibration_groups, validation_groups, task_name)
-    selected_name, selected_metrics = choose_best_candidate(candidate_metrics, task_name)
+    candidate_metrics = evaluate_candidates(
+        candidates, calibration_groups, validation_groups, task_name
+    )
+    selected_name, selected_metrics = choose_best_candidate(
+        candidate_metrics, task_name
+    )
 
     save_model_bundle(
         model_path(artifacts_dir, task_name),
@@ -784,8 +846,12 @@ def summarize_training_data(data_dir: Path, budget: TimeBudget) -> dict[str, Any
 
     return {
         "decoded_images": decoded_count,
-        "source_class_distribution": {str(k): int(v) for k, v in sorted(source_counter.items())},
-        "binary_distribution": {str(k): int(v) for k, v in sorted(binary_counter.items())},
+        "source_class_distribution": {
+            str(k): int(v) for k, v in sorted(source_counter.items())
+        },
+        "binary_distribution": {
+            str(k): int(v) for k, v in sorted(binary_counter.items())
+        },
         "top_image_sizes": [
             {"size": size, "count": int(count)}
             for size, count in size_counter.most_common(12)

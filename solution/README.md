@@ -23,6 +23,7 @@ python train.py --data_dir ../data
 python predict.py --data_dir ../data
 python train_augmented.py --data_dir ../data
 python predict_augmented.py --data_dir ../data
+python explain.py --data_dir ../data
 ```
 
 The modeling pipeline is deliberately CPU-friendly:
